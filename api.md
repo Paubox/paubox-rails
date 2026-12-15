@@ -268,7 +268,7 @@ Creates a new form and returns its UUID.
 | `recipient` | string | No | Email address notified on submission |
 | `signable` | boolean | No | Whether the form supports signatures |
 | `signature_confirmation_label` | string | No | Label shown next to the signature confirmation |
-| `subscription_list_id` | string | No | Subscription list to add respondents to |
+| `subscription_list_id` | string | No | Legacy Paubox Marketing subscription list to add respondents to. Still honoured for forms already linked this way; link new forms to a Marketing segment with `POST https://api.paubox.com/v1/email/segments/{id}/forms` instead |
 | `type` | string | No | Form type |
 | `active` | boolean | No | Whether the form is active |
 | `submission_count` | integer | No | Initial submission count |
@@ -373,7 +373,7 @@ PATCH-style update: only the attributes you pass are sent in the request body, s
 | `vanity_url` | string | Custom URL slug |
 | `recipient` | string | Email address notified on submission |
 | `active` | boolean | Whether the form is active |
-| `subscription_list_id` | string | Subscription list to add respondents to |
+| `subscription_list_id` | string | Legacy Paubox Marketing subscription list to add respondents to. Still honoured for forms already linked this way; link new forms to a Marketing segment with `POST https://api.paubox.com/v1/email/segments/{id}/forms` instead |
 
 Keys outside this list, and keys with `nil` values, are silently dropped by the client.
 
