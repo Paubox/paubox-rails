@@ -59,3 +59,10 @@ jobs:
             grep -hoE 'https://api\.paubox\.com[a-zA-Z0-9/_.-]*' lib/paubox_rails/webhooks.rb \
               | sed 's#/*$#/endpoints#'
           } | .github/scripts/route-check.sh
+
+      - name: Probe every path the Marketing client builds
+        run: |
+          base=$(grep -hoE 'https://api\.paubox\.com[a-zA-Z0-9/_.-]*' lib/paubox_rails/marketing.rb)
+          grep -hoE "[\"']/[a-z][a-z/-]*" lib/paubox_rails/marketing/client.rb \
+            | cut -c2- | sed "s#/*\$##; s#^#${base}#" \
+            | .github/scripts/route-check.sh --auth-json

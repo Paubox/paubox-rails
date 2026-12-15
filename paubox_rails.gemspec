@@ -9,8 +9,8 @@ Gem::Specification.new do |spec|
   spec.authors       = ["Paubox, Inc."]
   spec.email         = ["engineering@paubox.com"]
 
-  spec.summary       = %q{Paubox Transactional Email API adapter for ActionMailer.'}
-  spec.description   = %q{The Paubox Rails gem integrates Paubox's Transactional Email HTTP API with ActionMailer.}
+  spec.summary       = %q{Paubox Email API adapter for ActionMailer.}
+  spec.description   = %q{The Paubox Rails gem integrates Paubox's Email HTTP API with ActionMailer.}
   spec.homepage      = "https://www.paubox.com"
   spec.license       = 'Apache-2.0'
 
