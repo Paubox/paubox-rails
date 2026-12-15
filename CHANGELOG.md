@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0](https://github.com/Paubox/paubox-rails/compare/v1.2.0...v1.3.0) (2026-12-15)
+
+
+### Features
+
+* add a Marketing API client (contacts, segments, broadcasts and more) for the Email API ([#28](https://github.com/Paubox/paubox-rails/issues/28)) ([2fbe30f](https://github.com/Paubox/paubox-rails/commit/2fbe30f0abdbb985deed8da6338b85b551ecbc95))
+
 ## [1.2.0](https://github.com/Paubox/paubox-rails/compare/v1.1.0...v1.2.0) (2026-10-14)
 
 
