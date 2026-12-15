@@ -3,6 +3,7 @@ require 'action_mailer'
 require 'paubox'
 require 'paubox_rails/forms'
 require 'paubox_rails/webhooks'
+require 'paubox_rails/marketing'
 
 module PauboxRails
   extend self

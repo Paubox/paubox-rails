@@ -288,6 +288,46 @@ Two cases worth handling explicitly: subscribing a `target_url` that already has
 
 See [api.md](api.md) for the full webhooks reference.
 
+## Marketing: contacts, segments, broadcasts and more
+
+Contacts, contact properties, imports, segments, topics, events, broadcasts, automations, exports, templates, suppressions, settings and the audit log are part of the Paubox Email API. `PauboxRails::Marketing::Client` calls them at `https://api.paubox.com/v1/email` with the same Email API key you set with `Paubox.configure` (a key with the `email_api` or `marketing` scope), so there is nothing extra to configure.
+
+```ruby
+client = PauboxRails::Marketing.client
+# or
+client = PauboxRails::Marketing.client(api_key: ENV['PAUBOX_API_KEY'])
+
+contact = client.create_contact(email: 'jane@example.com', first_name: 'Jane')
+contact['id'] # creates and updates return {"object", "id"}
+
+client.get_contact('jane@example.com') # contacts can be addressed by id or email
+client.update_contact('jane@example.com', properties: { plan: 'pro' })
+
+segment = client.create_segment(name: 'Pro plan',
+                                filter: { type: 'rule', field: 'contact.properties.plan',
+                                          operator: 'eq', value: 'pro' })
+client.add_form_to_segment(segment['id'], form_id)
+
+broadcast = client.create_broadcast(segment_id: segment['id'], from: 'news@example.com',
+                                    subject: 'What is new', html: '<p>Hi {{contact.first_name}}</p>')
+client.send_broadcast(broadcast['id'], scheduled_at: 'in 2 hours')
+
+client.send_event(event: 'plan_upgraded', email: 'jane@example.com', payload: { plan: 'pro' })
+
+client.delete_contact('jane@example.com') # => {"object"=>"contact", "id"=>"...", "deleted"=>true}
+```
+
+Lists take `limit` (1-100), `after` and `before`, and return `{"object" => "list", "has_more", "data"}`:
+
+```ruby
+page = client.list_contacts(limit: 100)
+page = client.list_contacts(limit: 100, after: page['data'].last['id']) if page['has_more']
+```
+
+Failures raise a `PauboxRails::Marketing::Error` subclass chosen by status (`BadRequestError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`), carrying `status_code`, `name` (for example `conflict` or `validation_error`) and `response_body`.
+
+See [api.md](api.md#email-api-marketing) for every method.
+
 ## Contributing
 
 Bug reports and pull requests are welcome on GitHub at https://github.com/paubox/paubox-rails.

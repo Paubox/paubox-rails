@@ -51,6 +51,7 @@ jobs:
         run: |
           {
             grep -hoE 'https://api\.paubox\.com[a-zA-Z0-9/_.-]*' lib/paubox_rails/forms.rb
+            grep -hoE 'https://api\.paubox\.com[a-zA-Z0-9/_.-]*' lib/paubox_rails/marketing.rb
             # The webhooks base is probed with /endpoints appended. The gateway
             # scopes its rule to that one resource so the producers' /v1/events
             # ingest route stays off the public host, which leaves the bare base

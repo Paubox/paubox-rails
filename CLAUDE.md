@@ -2,10 +2,11 @@
 
 ## What this gem does
 
-`paubox-rails` is a thin Rails adapter gem with two responsibilities:
+`paubox-rails` is a thin Rails adapter gem with these responsibilities:
 
 1. **Email delivery** — Registers `:paubox` as an ActionMailer delivery method, delegating all sending to the [`paubox`](https://github.com/paubox/paubox_ruby) gem (`Mail::Paubox`).
 2. **Forms API client** — Provides `PauboxRails::Forms::Client` for interacting with the Paubox Forms API: public respondent endpoints (`get_form`, `submit_form` — no auth) plus authenticated form-management endpoints (list/create/update/archive/copy forms, stats, submissions, CSV/PDF export) that require a scoped API key with the `forms` scope, sent as `Authorization: Bearer`.
+3. **Webhooks and Marketing API clients** — `PauboxRails::Webhooks::Client` manages webhook endpoints. `PauboxRails::Marketing::Client` covers the Email API's marketing operations (contacts, contact properties, imports, segments, topics, events, broadcasts, automations, exports, audit log, settings, templates, suppressions) at `https://api.paubox.com/v1/email`, authenticated with the Email API key from `Paubox.configure` as `Authorization: Token token=`.
 
 ## Key files
 
@@ -18,6 +19,9 @@ lib/
     forms.rb                    # PauboxRails::Forms module: BASE_URL, error classes, .client factory
     forms/
       client.rb                 # Forms HTTP client (Net::HTTP, no extra deps)
+    marketing.rb                # PauboxRails::Marketing module: BASE_URL, error classes, .client factory
+    marketing/
+      client.rb                 # Email API marketing client (Net::HTTP)
 spec/
   paubox_rails_spec.rb          # Integration tests for ActionMailer delivery
   paubox_rails/
