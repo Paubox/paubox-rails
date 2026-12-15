@@ -1,3 +1,4 @@
+require 'erb'
 require 'net/http'
 require 'json'
 require 'uri'
@@ -259,8 +260,10 @@ module PauboxRails
         authenticated_post("/broadcasts/#{path_segment!(id, 'id')}/cancel")
       end
 
-      def list_broadcast_recipients(id, params)
-        authenticated_get("/broadcasts/#{path_segment!(id, 'id')}/recipients", params)
+      def list_broadcast_recipients(id, type, params = {})
+        raise ArgumentError, 'type is required' if type.nil? || type.to_s.empty?
+
+        authenticated_get("/broadcasts/#{path_segment!(id, 'id')}/recipients", (params || {}).merge(type: type))
       end
 
       def list_broadcast_clicked_links(id, params = {})
@@ -432,7 +435,7 @@ module PauboxRails
         s = value.to_s
         raise ArgumentError, "#{name} must not be #{s.inspect}, which is not a valid id" if s == '.' || s == '..'
 
-        URI.encode_www_form_component(s).gsub('+', '%20')
+        ERB::Util.url_encode(s)
       end
 
       def authenticated_get(path, params = {})
@@ -499,14 +502,15 @@ module PauboxRails
       def handle_response(response)
         code = response.code.to_i
         case code
-        when 200, 201, 202
-          response.body.to_s.empty? ? true : JSON.parse(response.body)
-        when 204
-          true
+        when 200..299
+          response.body.to_s.empty? ? nil : JSON.parse(response.body)
         else
+          body = error_body(response)
+          legacy = body['errors'].is_a?(Array) && body['errors'].first.is_a?(Hash) ? body['errors'].first : {}
+          message = [body['message'], legacy['details'], legacy['title']].find { |m| m.is_a?(String) && !m.empty? }
           raise error_class(code).new(
-            error_message(response),
-            status_code: code, name: error_body(response)['name'], response_body: response.body
+            message || "Paubox Email API request failed (status #{code})",
+            status_code: code, name: body['name'] || legacy['title'], response_body: response.body
           )
         end
       end
@@ -526,11 +530,6 @@ module PauboxRails
         parsed.is_a?(Hash) ? parsed : {}
       rescue JSON::ParserError
         {}
-      end
-
-      def error_message(response)
-        message = error_body(response)['message']
-        message.is_a?(String) ? message : "Unexpected response #{response.code}: #{response.body}"
       end
     end
   end

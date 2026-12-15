@@ -718,10 +718,10 @@ client = PauboxRails::Marketing.client(api_key: ENV['PAUBOX_API_KEY'])
 ### Conventions
 
 - Request bodies are hashes, sent as snake_case JSON. Timestamps are RFC 3339 strings and ids are UUIDs.
-- Every method returns the parsed JSON response as a Hash.
-- Creates and updates return `{"object" => "<type>", "id" => "<id>"}`. Deletes return `{"object" => "<type>", "id" => "<id>", "deleted" => true}`. Status changes (send, cancel, stop) return the new status; starting an import returns the import; settings return the whole settings object.
+- Every method returns the parsed JSON response as a Hash (`nil` if a success response has no body).
+- Creates and updates on contacts, contact properties, segments, topics, events, broadcasts and automations return `{"object" => "<type>", "id" => "<id>"}`. Templates, template folders and suppressions return the whole object from creates and updates (201 on create), `create_export` returns the whole export (202) and `create_contact_import` / `upload_contact_import` return the whole import (201). Deletes return `{"object" => "<type>", "id" => "<id>", "deleted" => true}`. Status changes (send, cancel, stop) return the new status; starting an import returns the import; settings return the whole settings object.
 - Lists return `{"object" => "list", "has_more" => true|false, "data" => [...]}`, newest first.
-- A contact can be addressed by id or email, an event definition by id or name, a template by id or alias, and a suppression by id or email. Identifiers are percent-encoded, so a `/` or `?` in one can't change the path. A `nil`, empty, `.` or `..` identifier raises `ArgumentError` before any request is made.
+- A contact can be addressed by id or email, an event definition by id or name, a template by id or alias, and a suppression by id or email. Identifiers are percent-encoded, so a space is sent as `%20` and a `/` or `?` in one can't change the path. A `nil`, empty, `.` or `..` identifier raises `ArgumentError` before any request is made.
 
 ### Paging
 
@@ -803,7 +803,7 @@ end
 | `test_broadcast(id, attrs)` | `POST /broadcasts/{id}/test` |
 | `send_broadcast(id, attrs = {})` | `POST /broadcasts/{id}/send` |
 | `cancel_broadcast(id)` | `POST /broadcasts/{id}/cancel` |
-| `list_broadcast_recipients(id, params)` | `GET /broadcasts/{id}/recipients` (`type` is required) |
+| `list_broadcast_recipients(id, type, params = {})` | `GET /broadcasts/{id}/recipients` (`type` is required) |
 | `list_broadcast_clicked_links(id, params = {})` | `GET /broadcasts/{id}/clicked-links` |
 | **Automations** | |
 | `list_automations(params = {})` | `GET /automations` |
@@ -894,12 +894,20 @@ client.delete_contact('jane@example.com') # => {"object"=>"contact", "id"=>"..."
 
 ### Marketing Errors
 
-The service answers errors as `{"statusCode", "name", "message"}`. Failures raise a subclass of `PauboxRails::Marketing::Error` chosen by status, carrying `status_code`, `name` and `response_body`, with the service's message as the exception message. Switch on `name`; the message is for people and can change.
+Marketing resources answer errors as `{"statusCode", "name", "message"}`. Failures raise a subclass of `PauboxRails::Marketing::Error` chosen by status, carrying `status_code`, `name` and `response_body`, with the service's message as the exception message. Switch on `name`; the message is for people and can change.
+
+Templates, template folders and suppressions answer an auth failure (a bad key or an inactive account) in the Email API's older format instead:
+
+```json
+{"errors": [{"code": 401, "title": "Invalid Access Token", "details": "Access token is missing or does not match endpoint username"}]}
+```
+
+For that format `name` is the first error's `title` and the message its `details`. Any other body (an HTML or empty error page) gives `name` `nil` and the message `Paubox Email API request failed (status <code>)`; the raw body stays on `response_body`.
 
 | Status | Class | `name` |
 |---|---|---|
 | 400, 422 | `BadRequestError` | `validation_error` |
-| 401 | `UnauthorizedError` | `missing_api_key` |
+| 401 | `UnauthorizedError` | `missing_api_key`, or `Invalid Access Token` on templates, template folders and suppressions |
 | 403 | `ForbiddenError` | `invalid_api_key`, `forbidden` |
 | 404 | `NotFoundError` | `not_found` |
 | 409, 429, 5xx | `Error` | `conflict`, `rate_limit_exceeded`, `internal_server_error`, `service_unavailable` |

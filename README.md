@@ -298,7 +298,7 @@ client = PauboxRails::Marketing.client
 client = PauboxRails::Marketing.client(api_key: ENV['PAUBOX_API_KEY'])
 
 contact = client.create_contact(email: 'jane@example.com', first_name: 'Jane')
-contact['id'] # creates and updates return {"object", "id"}
+contact['id'] # contact, segment, broadcast and similar creates return {"object", "id"}
 
 client.get_contact('jane@example.com') # contacts can be addressed by id or email
 client.update_contact('jane@example.com', properties: { plan: 'pro' })
@@ -324,7 +324,7 @@ page = client.list_contacts(limit: 100)
 page = client.list_contacts(limit: 100, after: page['data'].last['id']) if page['has_more']
 ```
 
-Failures raise a `PauboxRails::Marketing::Error` subclass chosen by status (`BadRequestError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`), carrying `status_code`, `name` (for example `conflict` or `validation_error`) and `response_body`.
+Failures raise a `PauboxRails::Marketing::Error` subclass chosen by status (`BadRequestError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`), carrying `status_code`, `name` (for example `conflict` or `validation_error`) and `response_body`. Auth failures on templates, template folders and suppressions come back as `{"errors": [{"code", "title", "details"}]}`; the error then carries the first entry's `title` as `name` and its `details` as the message.
 
 See [api.md](api.md#email-api-marketing) for every method.
 

@@ -66,6 +66,14 @@ RSpec.describe PauboxRails::Marketing::Client do
       expect(Net::HTTP).not_to receive(:new)
       expect { client.get_contact(nil) }.to raise_error(ArgumentError, /contact is required/)
       expect { client.get_segment('..') }.to raise_error(ArgumentError, /not a valid id/)
+      expect { client.remove_contact_from_segment(id, '..') }.to raise_error(ArgumentError, /not a valid id/)
+      expect { client.remove_form_from_segment(id, '.') }.to raise_error(ArgumentError, /not a valid id/)
+    end
+
+    it 'requires type for broadcast recipients before any request' do
+      expect(Net::HTTP).not_to receive(:new)
+      expect { client.list_broadcast_recipients(id, nil) }.to raise_error(ArgumentError, /type is required/)
+      expect { client.list_broadcast_recipients(id, '') }.to raise_error(ArgumentError, /type is required/)
     end
   end
 
@@ -143,7 +151,7 @@ RSpec.describe PauboxRails::Marketing::Client do
       [:send_broadcast, [:id, { expected_recipients_count: 5 }], 'POST', '/broadcasts/:id/send',
        { expected_recipients_count: 5 }],
       [:cancel_broadcast, [:id], 'POST', '/broadcasts/:id/cancel', nil],
-      [:list_broadcast_recipients, [:id, { type: 'opened' }], 'GET', '/broadcasts/:id/recipients?type=opened', nil],
+      [:list_broadcast_recipients, [:id, 'opened'], 'GET', '/broadcasts/:id/recipients?type=opened', nil],
       [:list_broadcast_clicked_links, [:id], 'GET', '/broadcasts/:id/clicked-links', nil],
 
       [:list_automations, [], 'GET', '/automations', nil],
@@ -244,6 +252,17 @@ RSpec.describe PauboxRails::Marketing::Client do
       expect(client.create_export(type: 'contacts')['status']).to eq('queued')
     end
 
+    it 'returns the full object from creates on templates' do
+      template = { 'object' => 'template', 'id' => id, 'name' => 'Welcome', 'status' => 'draft' }
+      capture('201', template.to_json)
+      expect(client.create_template(name: 'Welcome')).to eq(template)
+    end
+
+    it 'returns nil for an empty success body, as Paubox::MarketingClient does' do
+      capture('204', '')
+      expect(client.delete_contact(id)).to be_nil
+    end
+
     it 'returns the delete envelope' do
       capture('200', { 'object' => 'contact', 'id' => id, 'deleted' => true }.to_json)
       result = client.delete_contact(id)
@@ -289,6 +308,18 @@ RSpec.describe PauboxRails::Marketing::Client do
       captured = capture
       client.get_template('a/../../forms')
       expect(captured[:request].path).to eq('/v1/email/templates/a%2F..%2F..%2Fforms')
+    end
+
+    it 'encodes spaces in a path segment as %20' do
+      captured = capture
+      client.get_event('plan upgraded')
+      expect(captured[:request].path).to eq('/v1/email/events/plan%20upgraded')
+    end
+
+    it 'sends type and paging for broadcast recipients' do
+      captured = capture
+      client.list_broadcast_recipients(id, 'clicked', limit: 10)
+      expect(captured[:request].path).to eq("/v1/email/broadcasts/#{id}/recipients?limit=10&type=clicked")
     end
   end
 
@@ -355,12 +386,47 @@ RSpec.describe PauboxRails::Marketing::Client do
       end
     end
 
-    it 'falls back to the raw body when it is not the envelope' do
+    it 'maps the invalid key answer from a Marketing resource' do
+      capture('403', '{"statusCode":403,"name":"invalid_api_key","message":"API key is invalid"}')
+
+      expect { client.list_contacts }.to raise_error(PauboxRails::Marketing::ForbiddenError) { |e|
+        expect(e.status_code).to eq(403)
+        expect(e.name).to eq('invalid_api_key')
+        expect(e.message).to eq('API key is invalid')
+      }
+    end
+
+    it 'maps the errors-array answer from templates, template folders and suppressions' do
+      body = '{"errors":[{"code":401,"details":"Access token is missing or does not match endpoint username",' \
+             '"title":"Invalid Access Token"}]}'
+      capture('401', body)
+
+      %i[list_templates list_template_folders list_suppressions].each do |method_name|
+        expect { client.public_send(method_name) }.to raise_error(PauboxRails::Marketing::UnauthorizedError) { |e|
+          expect(e.status_code).to eq(401)
+          expect(e.name).to eq('Invalid Access Token')
+          expect(e.message).to eq('Access token is missing or does not match endpoint username')
+          expect(e.response_body).to eq(body)
+        }
+      end
+    end
+
+    it 'falls back to a generic message when the body is not the envelope' do
       capture('502', '<html>bad gateway</html>')
 
       expect { client.list_topics }.to raise_error(PauboxRails::Marketing::Error) { |e|
         expect(e.name).to be_nil
-        expect(e.message).to eq('Unexpected response 502: <html>bad gateway</html>')
+        expect(e.message).to eq('Paubox Email API request failed (status 502)')
+        expect(e.response_body).to eq('<html>bad gateway</html>')
+      }
+    end
+
+    it 'falls back to a generic message for an empty 404' do
+      capture('404', '')
+
+      expect { client.list_topics }.to raise_error(PauboxRails::Marketing::NotFoundError) { |e|
+        expect(e.name).to be_nil
+        expect(e.message).to eq('Paubox Email API request failed (status 404)')
       }
     end
   end
