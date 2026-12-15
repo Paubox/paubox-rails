@@ -51,7 +51,6 @@ jobs:
         run: |
           {
             grep -hoE 'https://api\.paubox\.com[a-zA-Z0-9/_.-]*' lib/paubox_rails/forms.rb
-            grep -hoE 'https://api\.paubox\.com[a-zA-Z0-9/_.-]*' lib/paubox_rails/marketing.rb
             # The webhooks base is probed with /endpoints appended. The gateway
             # scopes its rule to that one resource so the producers' /v1/events
             # ingest route stays off the public host, which leaves the bare base
@@ -60,3 +59,10 @@ jobs:
             grep -hoE 'https://api\.paubox\.com[a-zA-Z0-9/_.-]*' lib/paubox_rails/webhooks.rb \
               | sed 's#/*$#/endpoints#'
           } | .github/scripts/route-check.sh
+
+      - name: Probe every path the Marketing client builds
+        run: |
+          base=$(grep -hoE 'https://api\.paubox\.com[a-zA-Z0-9/_.-]*' lib/paubox_rails/marketing.rb)
+          grep -hoE "[\"']/[a-z][a-z/-]*" lib/paubox_rails/marketing/client.rb \
+            | cut -c2- | sed "s#/*\$##; s#^#${base}#" \
+            | .github/scripts/route-check.sh --auth-json
