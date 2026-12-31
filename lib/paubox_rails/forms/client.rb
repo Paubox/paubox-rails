@@ -42,10 +42,14 @@ module PauboxRails
         payload = { form_data: form_data }
         payload[:attachments] = attachments if attachments
 
-        request = Net::HTTP::Post.new(uri.path, 'Content-Type' => 'application/json')
-        request.body = payload.to_json
-
-        response = http.request(request)
+        # Sends no key at first. A form that requires hCaptcha refuses that and takes
+        # a key that can access it instead, so the response is sent again with the key,
+        # if there is one. The refused request stored nothing, so this can't create a
+        # duplicate. A key sent up front would also let a response into an unpublished form.
+        response = post_submission(http, uri, payload)
+        if captcha_required?(response) && !@api_key.to_s.strip.empty?
+          response = post_submission(http, uri, payload, auth_headers)
+        end
         handle_response(response)
       end
 
@@ -154,6 +158,21 @@ module PauboxRails
       end
 
       private
+
+      def post_submission(http, uri, payload, headers = {})
+        request = Net::HTTP::Post.new(uri.path, { 'Content-Type' => 'application/json' }.merge(headers))
+        request.body = payload.to_json
+        http.request(request)
+      end
+
+      def captcha_required?(response)
+        return false unless response.code.to_i == 422
+
+        body = JSON.parse(response.body.to_s)
+        body.is_a?(Hash) && body['code'] == 'captcha_required'
+      rescue JSON::ParserError
+        false
+      end
 
       # Sanitize a caller-supplied value before interpolating it into a URL
       # path segment. Without this, a value containing "..", "/", "?", or "#"

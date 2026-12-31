@@ -17,7 +17,7 @@ This document covers the API endpoints exposed by `paubox-rails`. The gem wraps 
 
 Forms endpoints fall into two groups:
 
-- **Public endpoints** — called on behalf of form respondents (fetching a form definition, submitting a response). No authentication is required.
+- **Public endpoints** — called on behalf of form respondents (fetching a form definition, submitting a response). No authentication is required, except to submit to a form that requires hCaptcha (below).
 - **Protected endpoints** — form management, statistics, and submission retrieval. These require a **scoped Paubox API key** carrying the `forms` scope, sent as a Bearer token:
 
   ```
@@ -167,6 +167,9 @@ Maximum request size: **250 MB** (to support file attachments).
 |--------|---------|
 | 400    | Missing required `form_data` field |
 | 404    | Form not found |
+| 422    | The form requires hCaptcha (`"code": "captcha_required"`), or the submission is invalid |
+
+**Forms that require hCaptcha:** only a person on the form page can pass that check. For such a form, `submit_form` sends the response with the client's API key instead (`api_key:` or `PAUBOX_FORMS_API_KEY`). The key needs the `forms` scope and access to the form, and is sent only when the form asks for it. Without such a key nothing is submitted, and the client raises `BadRequestError` with the response body.
 
 **Ruby usage**
 

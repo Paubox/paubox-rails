@@ -161,7 +161,9 @@ client.submit_form(
 )
 ```
 
-Raises `PauboxRails::Forms::BadRequestError` on a 400 response, or `PauboxRails::Forms::NotFoundError` if the form is not found.
+A form that requires hCaptcha takes a submission from code only with an API key: see [api.md](api.md#authentication).
+
+Raises `PauboxRails::Forms::BadRequestError` on a 400 or 422 response, or `PauboxRails::Forms::NotFoundError` if the form is not found.
 
 ### Authenticated usage (form management)
 

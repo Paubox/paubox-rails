@@ -101,6 +101,52 @@ RSpec.describe PauboxRails::Forms::Client do
     end
   end
 
+  describe '#submit_form on a form that requires hCaptcha' do
+    let(:required) { '{"message":"This form needs an hCaptcha check.","code":"captcha_required"}' }
+    let(:sent) { [] }
+
+    def submit(api_key, *answers)
+      allow(http).to receive(:request) do |req|
+        sent << [req['Authorization'], JSON.parse(req.body)]
+        code, body = answers.shift
+        instance_double(Net::HTTPResponse, code: code, body: body)
+      end
+      described_class.new(api_key: api_key).submit_form(form_id, form_data: { name: 'Jane' })
+    end
+
+    it 'keeps the key back from an ordinary form' do
+      expect(submit('key', ['201', ''])).to be true
+      expect(sent.map(&:first)).to eq([nil])
+    end
+
+    it 'sends the same response again with the key' do
+      expect(submit('key', ['422', required], ['201', ''])).to be true
+      expect(sent.map(&:first)).to eq([nil, 'Bearer key'])
+      expect(sent.map(&:last).uniq).to eq([{ 'form_data' => { 'name' => 'Jane' } }])
+    end
+
+    it 'raises when the key cannot access the form' do
+      expect { submit('key', ['422', required], ['422', required]) }
+        .to raise_error(PauboxRails::Forms::BadRequestError, /captcha_required/)
+      expect(sent.length).to eq(2)
+    end
+
+    [nil, '', ' '].each do |api_key|
+      it "does not try again with api_key #{api_key.inspect}" do
+        expect { submit(api_key, ['422', required]) }.to raise_error(PauboxRails::Forms::BadRequestError)
+        expect(sent.length).to eq(1)
+      end
+    end
+
+    [['422', '{"message":"x","code":"captcha_failed"}'], ['422', 'plain text'], ['422', nil],
+     ['404', '{"code":"captcha_required"}']].each do |answer|
+      it "does not send the key after #{answer.inspect}" do
+        expect { submit('key', answer) }.to raise_error(PauboxRails::Forms::Error)
+        expect(sent.map(&:first)).to eq([nil])
+      end
+    end
+  end
+
   describe 'protected endpoints' do
     let(:api_key) { 'sk-test-key' }
     let(:auth_client) { described_class.new(api_key: api_key) }
