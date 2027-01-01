@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0](https://github.com/Paubox/paubox-rails/compare/v1.3.0...v1.4.0) (2027-01-01)
+
+
+### Features
+
+* **forms:** submit to forms that require hCaptcha with the API key ([#30](https://github.com/Paubox/paubox-rails/issues/30)) ([903799f](https://github.com/Paubox/paubox-rails/commit/903799f730cc43db522df99778088a0d8c496812))
+
 ## [1.3.0](https://github.com/Paubox/paubox-rails/compare/v1.2.0...v1.3.0) (2026-12-15)
 
 
