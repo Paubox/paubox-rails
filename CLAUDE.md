@@ -43,7 +43,7 @@ paubox-rails
 ```
 
 - Email credentials (`api_key`) are configured via `Paubox.configure`.
-- Forms **respondent endpoints** (`get_form`, `submit_form`) are public — no credentials needed. All other Forms endpoints require a scoped API key (`forms` scope), passed via `Forms.client(api_key: ...)` or the `PAUBOX_FORMS_API_KEY` env var.
+- Forms **respondent endpoints** (`get_form`, `submit_form`) are public — no credentials needed, except that `submit_form` sends the response once more with the key after a 422 `captcha_required` (the form requires hCaptcha). All other Forms endpoints require a scoped API key (`forms` scope), passed via `Forms.client(api_key: ...)` or the `PAUBOX_FORMS_API_KEY` env var.
 
 ## Running tests
 
